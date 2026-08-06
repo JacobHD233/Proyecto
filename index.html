@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Verdad o Reto - Edición Vino & Rosa</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: #110007;
+      color: #ffffff;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #app {
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(-45deg, #1f000b, #4a0e22, #7a0c2e, #2b0011);
+      background-size: 400% 400%;
+      animation: gradientBG 12s ease infinite;
+      position: relative;
+      display: flex;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      transition: opacity 0.4s ease-in-out;
+    }
+
+    .screen.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* Pantalla Menú */
+    #menu-screen {
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    #menu-screen h1 {
+      font-size: 3.5rem;
+      margin-bottom: 30px;
+      background: linear-gradient(90deg, #ffb3d9, #ffffff, #ff3366);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      font-weight: 800;
+      text-shadow: 0 0 25px rgba(255, 179, 217, 0.3);
+    }
+
+    /* Botones */
+    .btn {
+      padding: 16px 40px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      border: none;
+      border-radius: 50px;
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:not(:disabled):hover {
+      transform: translateY(-3px) scale(1.05);
+    }
+
+    .btn:not(:disabled):active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn:disabled {
+      background: #1a1a1a !important;
+      color: #555555 !important;
+      box-shadow: none !important;
+      border: 1px solid #333333 !important;
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+
+    /* Pantalla de Juego */
+    #game-screen {
+      flex-direction: row;
+    }
+
+    .player-area {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 25px 20px;
+      position: relative;
+      transition: all 0.4s ease;
+      backdrop-filter: blur(12px);
+    }
+
+    #player1-area {
+      background: rgba(255, 179, 217, 0.08);
+      border-right: 2px solid rgba(255, 255, 255, 0.15);
+    }
+
+    #player2-area {
+      background: rgba(180, 0, 45, 0.12);
+    }
+
+    .player-area.active-turn {
+      background: rgba(0, 0, 0, 0.35) !important;
+    }
+
+    .player-info {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      border-radius: 20px;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    #player1-area .player-info { color: #ffb3d9; border-color: #ffb3d9; }
+    #player2-area .player-info { color: #ff3366; border-color: #ff3366; }
+
+    .content-box {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10px;
+      width: 100%;
+    }
+
+    /* Ícono flotante */
+    .icon-question {
+      font-size: 4.5rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 30px rgba(255, 179, 217, 0.5);
+      animation: float 2.5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    /* --- ANIMACIÓN CABALLITO TEQUILERO --- */
+    .caballito-wrapper {
+      position: relative;
+      width: 90px;
+      height: 130px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: glassEnter 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* Cuerpo del vaso (Caballito) */
+    .glass {
+      position: relative;
+      width: 52px;
+      height: 105px;
+      border-left: 3px solid rgba(255, 255, 255, 0.7);
+      border-right: 3px solid rgba(255, 255, 255, 0.7);
+      border-bottom: 16px solid rgba(255, 255, 255, 0.85);
+      border-top: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 2px 2px 5px 5px;
+      box-shadow: 0 0 20px rgba(255, 51, 102, 0.4), inset 0 0 10px rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Reflejo del vaso de cristal */
+    .glass-reflection {
+      position: absolute;
+      top: 0;
+      left: 6px;
+      width: 7px;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1));
+      transform: skewX(-4deg);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Líquido (Tequila Neón) */
+    .liquid {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 72%;
+      background: linear-gradient(180deg, #ffcc00, #ff3366);
+      box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.4);
+      animation: liquidPulse 2.5s ease-in-out infinite alternate;
+    }
+
+    /* Superficie del líquido con ondas */
+    .liquid-surface {
+      position: absolute;
+      top: -4px;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 230, 150, 0.8);
+      border-radius: 50%;
+      animation: wave 2s ease-in-out infinite alternate;
+    }
+
+    /* Burbujas del tequila */
+    .t-bubble {
+      position: absolute;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 50%;
+      box-shadow: 0 0 5px #ffffff;
+      animation: bubbleRiseTequila 2s ease-in infinite;
+    }
+
+    .tb1 { width: 4px; height: 4px; left: 20%; animation-duration: 1.8s; animation-delay: 0s; }
+    .tb2 { width: 5px; height: 5px; left: 55%; animation-duration: 2.3s; animation-delay: 0.5s; }
+    .tb3 { width: 3px; height: 3px; left: 75%; animation-duration: 1.6s; animation-delay: 0.9s; }
+    .tb4 { width: 4px; height: 4px; left: 35%; animation-duration: 2.1s; animation-delay: 1.3s; }
+
+    @keyframes bubbleRiseTequila {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      20% { opacity: 0.9; }
+      100% { transform: translateY(-68px) scale(1.2); opacity: 0; }
+    }
+
+    @keyframes liquidPulse {
+      0% { filter: brightness(1); }
+      100% { filter: brightness(1.25); }
+    }
+
+    @keyframes wave {
+      0% { transform: scaleY(1); }
+      100% { transform: scaleY(1.4); }
+    }
+
+    @keyframes glassEnter {
+      0% { opacity: 0; transform: scale(0.6) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Tarjeta de Respuesta */
+    .card-text {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      background: #000000;
+      color: #ffffff;
+      padding: 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8);
+      width: 90%;
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .card-text strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .card-text .truth-title { color: #ffb3d9; }
+    .card-text .dare-title { color: #ff3366; }
+
+    .card-text span {
+      display: block;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    /* Botones */
+    #menu-screen .btn, #end-screen .btn {
+      background: linear-gradient(45deg, #7a0c2e, #ff3366);
+      box-shadow: 0 4px 20px rgba(255, 51, 102, 0.4);
+      border: 1px solid #ffb3d9;
+    }
+
+    #p1-btn {
+      background: linear-gradient(45deg, #ffb3d9, #e6005c);
+      color: #000000;
+      box-shadow: 0 4px 18px rgba(255, 179, 217, 0.5);
+      border: 1px solid #ffffff;
+    }
+
+    #p2-btn {
+      background: linear-gradient(45deg, #b4002d, #ff3366);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(255, 51, 102, 0.5);
+      border: 1px solid #ffb3d9;
+    }
+
+    /* Pantalla Final */
+    #end-screen {
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    #end-screen h1 {
+      font-size: 3.2rem;
+      margin-bottom: 25px;
+      background: linear-gradient(90deg, #ffffff, #ffb3d9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+      text-shadow: 0 0 25px rgba(255, 255, 255, 0.4);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.7); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app">
+    <!-- Pantalla 1: Menú Principal -->
+    <div id="menu-screen" class="screen active">
+      <h1>Bienvenido</h1>
+      <button class="btn" onclick="startGame()">Comenzar juego</button>
+    </div>
+
+    <!-- Pantalla 2: Juego -->
+    <div id="game-screen" class="screen">
+      <div id="player1-area" class="player-area">
+        <div class="player-info" id="p1-turn-info">Jugador 1</div>
+        <div class="content-box" id="p1-content">
+          <div class="icon-question">?</div>
+        </div>
+        <button id="p1-btn" class="btn" onclick="playTurn(1)">Verdad o Reto</button>
+      </div>
+
+      <div id="player2-area" class="player-area">
+        <div class="player-info" id="p2-turn-info">Jugador 2</div>
+        <div class="content-box" id="p2-content">
+          <div class="icon-question">?</div>
+        </div>
+        <button id="p2-btn" class="btn" onclick="playTurn(2)">Verdad o Reto</button>
+      </div>
+    </div>
+
+    <!-- Pantalla 3: Final del Juego -->
+    <div id="end-screen" class="screen">
+      <h1>Final del juego</h1>
+      <button class="btn" onclick="goToMenu()">Menú principal</button>
+    </div>
+  </div>
+
+  <script>
+    // Agrega esto al inicio de tu etiqueta <script>
+const PASSWORD_CORRECTA = "tuClaveSecreta123";
+const claveIngresada = prompt("Introduce la clave de acceso:");
+
+if (claveIngresada !== PASSWORD_CORRECTA) {
+  document.body.innerHTML = "<h1 style='color:white;text-align:center;margin-top:20%'>Acceso no autorizado</h1>";
+  throw new Error("Acceso denegado");
+}
+    const truthsPool = [
+      "¿Cuál ha sido tu peor cita?", "¿Qué es lo más vergonzoso que te ha pasado en público?",
+      "¿Has mentido a tu mejor amigo alguna vez?", "¿Cuál es tu mayor secreto?",
+      "¿Qué es lo más infantil que sigues haciendo?", "¿Has tenido un amor platónico inalcanzable?",
+      "¿Cuál es tu peor hábito?", "¿Qué es lo primero que le miras a alguien?",
+      "¿Cuál ha sido tu mentira más grande?", "¿Alguna vez has revisado el teléfono de alguien sin permiso?",
+      "¿Qué es lo más ridículo que has comprado?", "¿Tienes algún miedo irracional?",
+      "¿Alguna vez has culpado a alguien más por tu error?", "¿Qué es lo que más te molesta de las personas?",
+      "¿Cuál es la peor comida que has probado?", "¿Has fingido estar enfermo para no salir?",
+      "¿Cuál es tu recuerdo más divertido de la infancia?", "¿Qué harías si ganaras la lotería hoy?",
+      "¿Alguna vez te ha gustado la pareja de un amigo?", "¿Cuál es tu canción secreta favorita?",
+      "¿Qué es lo más loco que has hecho por amor?", "¿Alguna vez has dicho 'te amo' sin sentirlo?",
+      "¿Qué es algo que nadie sabe sobre ti?", "¿Cuál ha sido tu momento más torpe?",
+      "¿Si pudieras cambiar algo de tu pasado, qué sería?", "¿Qué es lo peor que has dicho sobre alguien?",
+      "¿Alguna vez has enviado un mensaje al destinatario equivocado?", "¿Cuál es tu mayor inseguridad?",
+      "¿Qué talentos ocultos tienes?", "¿Cuál es la norma que más te gusta romper?"
+    ];
+
+    const daresPool = [
+      "Haz 10 flexiones de pecho.", "Baila sin música durante 30 segundos.",
+      "Imita a un animal durante 1 minuto.", "Manda un mensaje gracioso al último contacto de tu agenda.",
+      "Intenta tocarte la nariz con la lengua.", "Habla con acento extranjero durante los próximos 2 turnos.",
+      "Canta el estribillo de tu canción favorita a todo volumen.", "Haz una mueca ridícula y manténla por 10 segundos.",
+      "Cuéntale un chiste muy malo a la otra persona.", "Escribe un mensaje usando solo la barbilla.",
+      "Párate en un solo pie durante 45 segundos.", "Actúa como si fueras un robot por 1 minuto.",
+      "Intenta hacer malabarismos con 2 objetos cercanos.", "Haz una imitación de la persona que está jugando contigo.",
+      "Susurra todo lo que digas en tu próximo turno.", "Mantén los ojos cerrados durante 1 minuto.",
+      "Intenta no parpadear durante 30 segundos frente al otro jugador.", "Haz 15 sentadillas.",
+      "Cuenta una historia inventada en 30 segundos sin dudar.", "Haz sonidos de batería sobre la mesa durante 20 segundos.",
+      "Muestra la foto más antigua de tu galería.", "Camina hacia atrás durante todo tu próximo turno.",
+      "Lee en voz alta las últimas 3 búsquedas que hiciste en internet.", "Pide permiso para abrazar a un objeto de la habitación.",
+      "Pinta una carita sonriente en tu mano con un bolígrafo.", "Haz como si estuvieras en una pasarela de moda.",
+      "Habla en rima durante 1 minuto.", "Haz una declaración dramática a una silla.",
+      "Sostén una cuchara sobre tu nariz por 10 segundos.", "Canta en susurros tu canción menos favorita."
+    ];
+
+    const tequilaHTML = `
+      <div class="caballito-wrapper">
+        <div class="glass">
+          <div class="glass-reflection"></div>
+          <div class="liquid">
+            <div class="liquid-surface"></div>
+            <div class="t-bubble tb1"></div>
+            <div class="t-bubble tb2"></div>
+            <div class="t-bubble tb3"></div>
+            <div class="t-bubble tb4"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const questionHTML = `<div class="icon-question">?</div>`;
+
+    let currentTurnPlayer = 1;
+    let turnsP1 = 0;
+    let turnsP2 = 0;
+    let availableTruths = [];
+    let availableDares = [];
+
+    function goToMenu() {
+      showScreen('menu-screen');
+    }
+
+    function startGame() {
+      turnsP1 = 0;
+      turnsP2 = 0;
+      availableTruths = [...truthsPool];
+      availableDares = [...daresPool];
+
+      currentTurnPlayer = Math.random() < 0.5 ? 1 : 2;
+
+      document.getElementById('p1-content').innerHTML = questionHTML;
+      document.getElementById('p2-content').innerHTML = questionHTML;
+
+      updateTurnUI();
+      showScreen('game-screen');
+    }
+
+    function playTurn(player) {
+      if (player !== currentTurnPlayer) return;
+
+      /* RECARGA AUTOMÁTICA SI SE AGOTAN LAS PREGUNTAS */
+      if (availableTruths.length === 0) availableTruths = [...truthsPool];
+      if (availableDares.length === 0) availableDares = [...daresPool];
+
+      const truthIndex = Math.floor(Math.random() * availableTruths.length);
+      const dareIndex = Math.floor(Math.random() * availableDares.length);
+
+      const selectedTruth = availableTruths.splice(truthIndex, 1)[0];
+      const selectedDare = availableDares.splice(dareIndex, 1)[0];
+
+      const cardHTML = `
+        <div class="card-text">
+          <strong class="truth-title">VERDAD:</strong> ${selectedTruth}
+          <span><strong class="dare-title">RETO:</strong> ${selectedDare}</span>
+        </div>
+      `;
+
+      if (player === 1) {
+        document.getElementById('p1-content').innerHTML = cardHTML;
+        document.getElementById('p2-content').innerHTML = tequilaHTML;
+        turnsP1++;
+      } else {
+        document.getElementById('p2-content').innerHTML = cardHTML;
+        document.getElementById('p1-content').innerHTML = tequilaHTML;
+        turnsP2++;
+      }
+
+      if (turnsP1 >= 20 && turnsP2 >= 20) {
+        setTimeout(() => {
+          showScreen('end-screen');
+        }, 1800);
+        return;
+      }
+
+      currentTurnPlayer = (currentTurnPlayer === 1) ? 2 : 1;
+      updateTurnUI();
+    }
+
+    function updateTurnUI() {
+      const p1Btn = document.getElementById('p1-btn');
+      const p2Btn = document.getElementById('p2-btn');
+      const p1Info = document.getElementById('p1-turn-info');
+      const p2Info = document.getElementById('p2-turn-info');
+      const p1Area = document.getElementById('player1-area');
+      const p2Area = document.getElementById('player2-area');
+
+      p1Info.textContent = `Jugador 1 (${turnsP1}/20)`;
+      p2Info.textContent = `Jugador 2 (${turnsP2}/20)`;
+
+      if (currentTurnPlayer === 1) {
+        p1Btn.disabled = false;
+        p2Btn.disabled = true;
+        p1Area.classList.add('active-turn');
+        p2Area.classList.remove('active-turn');
+      } else {
+        p1Btn.disabled = true;
+        p2Btn.disabled = false;
+        p2Area.classList.add('active-turn');
+        p1Area.classList.remove('active-turn');
+      }
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const activeScreen = document.getElementById(screenId);
+      activeScreen.classList.add('active');
+    }
+  </script>
+</body>
+</html>
